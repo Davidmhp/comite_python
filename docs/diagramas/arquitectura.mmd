@@ -1,0 +1,56 @@
+flowchart TB
+    subgraph Presentacion["Capa de Presentación (UI)"]
+        YAD["Yad (ventanas GTK)"]
+        UI["ui.py"]
+    end
+
+    subgraph Vistas["Capa de Vistas / Controladores"]
+        V["vistas.py"]
+        A["auth.py"]
+        MAIN["main.py"]
+    end
+
+    subgraph Negocio["Capa de Negocio (Servicios)"]
+        SS["SocioService"]
+        CS["CuotaService"]
+        TS["TesoreriaService"]
+        RS["ReunionService"]
+        RP["ReporteService"]
+    end
+
+    subgraph Dominio["Capa de Dominio (Modelos)"]
+        M["models.py: Persona, Socio, Directivo, Cuota, Reunion, Acta, Asistencia, Gasto, Tesoreria"]
+    end
+
+    subgraph Datos["Capa de Datos"]
+        DB["db.py (Database)"]
+        CFG["config.py (.env)"]
+    end
+
+    PG[("PostgreSQL comite_final_db")]
+
+    YAD --> UI
+    UI --> V
+    V --> SS
+    V --> CS
+    V --> TS
+    V --> RS
+    V --> RP
+
+    MAIN --> A
+    A --> DB
+
+    SS --> DB
+    CS --> DB
+    TS --> DB
+    RS --> DB
+    RP --> DB
+
+    SS --> M
+    CS --> M
+    TS --> M
+    RS --> M
+
+    DB --> CFG
+    DB --> PG
+

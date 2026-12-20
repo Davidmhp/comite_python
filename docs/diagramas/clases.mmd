@@ -1,0 +1,142 @@
+classDiagram
+    class Persona {
+        -_rut: str
+        -_nombre: str
+        -_apellido_p: str
+        -_telefono: str
+        -_correo: str
+        -_direccion: str
+        +rut
+        +nombre
+        +apellido_p
+        +validar_rut()
+    }
+
+    class Socio {
+        -_id_socio: int
+        -_fecha_ingreso: date
+        -_fecha_salida: date
+        +esta_activo() bool
+    }
+
+    class Directivo {
+        -_rol: str
+        -_usuario: str
+    }
+
+    class Cuota {
+        -_id_cuota: int
+        -_id_socio: int
+        -_periodo: str
+        -_monto: Decimal
+        -_fecha_vencimiento: date
+        -_estado: str
+    }
+
+    class Reunion {
+        -_id_reunion: int
+        -_fecha_reunion: date
+        -_hora: time
+        -_ubicacion: str
+        -_tipo: str
+    }
+
+    class Acta {
+        -_id_acta: int
+        -_id_reunion: int
+        -_detalles: str
+        -_fecha_redaccion: date
+    }
+
+    class Asistencia {
+        -_id_asistencia: int
+        -_id_socio: int
+        -_id_reunion: int
+        -_estado: str
+    }
+
+    class Gasto {
+        -_id_gasto: int
+        -_descripcion: str
+        -_monto: Decimal
+        -_fecha: date
+        -_categoria: str
+    }
+
+    class Tesoreria {
+        -_id_tesoreria: int
+        -_tipo_movimiento: str
+        -_monto: Decimal
+        -_fecha: date
+        -_descripcion: str
+        -_id_cuota: int
+        -_id_gasto: int
+    }
+
+    class Database {
+        -_conn
+        +execute(sql, params)
+        +fetch_one(sql, params)
+        +fetch_all(sql, params)
+        +insert_returning(sql, params)
+        +transaction()
+        +close()
+    }
+
+    class SocioService {
+        +listar()
+        +agregar(nombre, apellido, rut)
+        +modificar(id, nombre, apellido)
+        +inactivar_eliminar(id)
+    }
+
+    class CuotaService {
+        +listar()
+        +registrar(rut, periodo, fecha_v)
+        +pagar(rut, monto, periodo_inicio)
+        +eliminar(id_cuota)
+    }
+
+    class TesoreriaService {
+        +saldo() Decimal
+        +movimientos()
+        +registrar_gasto(desc, monto, cat)
+    }
+
+    class ReunionService {
+        +listar()
+        +crear(fecha, hora, ubic, tipo)
+        +guardar_pase_lista(id, presentes)
+        +redactar_acta(id, detalles)
+        +ver_acta(id)
+    }
+
+    class ReporteService {
+        +morosos() str
+        +flujo_caja() str
+        +cuotas_general() str
+    }
+
+    class AuthService {
+        +login() dict
+        -_login_directivo(usuario, titulo)
+        -_login_socio()
+    }
+
+    Persona <|-- Socio
+    Persona <|-- Directivo
+
+    Socio "1" --> "*" Cuota : posee
+    Socio "1" --> "*" Asistencia : registra
+    Reunion "1" --> "*" Asistencia : incluye
+    Reunion "1" --> "1" Acta : genera
+    Cuota "1" --> "0..1" Tesoreria : ingresa
+    Gasto "1" --> "0..1" Tesoreria : egresa
+
+    SocioService --> Database
+    CuotaService --> Database
+    TesoreriaService --> Database
+    ReunionService --> Database
+    ReporteService --> Database
+    AuthService --> Database
+

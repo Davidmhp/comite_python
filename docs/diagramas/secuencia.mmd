@@ -1,0 +1,50 @@
+sequenceDiagram
+    actor Usuario as Tesorero/Presidente
+    participant UI as ui.py (Yad)
+    participant V as vistas.py
+    participant S as CuotaService
+    participant DB as Database
+    participant PG as PostgreSQL
+
+    Usuario->>UI: Ingresa RUT, monto y mes inicial
+    UI->>V: Devuelve [rut, monto, periodo_inicio]
+    V->>V: _no_vacios(rut, monto, periodo_inicio)
+    V->>S: pagar(rut, monto, periodo_inicio)
+
+    S->>S: validar_periodo(periodo_inicio)
+    S->>S: validar monto múltiplo de 1000 y >= 1000
+    S->>DB: fetch_one(Socio activo por RUT)
+    DB->>PG: SELECT id_socio FROM Socio WHERE Fecha_salida IS NULL
+    PG-->>DB: id_socio
+    DB-->>S: id_socio
+
+    loop Por cada mes
+        S->>DB: fetch_one(Estado de Cuota)
+        DB->>PG: SELECT Estado FROM Cuota ...
+        PG-->>DB: Estado
+        DB-->>S: Estado
+
+        alt Estado == "Pagada"
+            S-->>V: ValueError("El socio ya pagó el periodo X")
+            V-->>UI: error("El socio ya pagó...")
+            UI-->>Usuario: Mensaje de error
+        else No pagada
+            S->>S: avanzar al siguiente mes
+        end
+    end
+
+    S->>DB: transaction()
+    loop Por cada mes
+        S->>DB: consultar id_cuota existente
+        alt No existe cuota
+            S->>DB: INSERT Cuota (Pagada) RETURNING id_cuota
+        else Existe cuota Pendiente
+            S->>DB: UPDATE Cuota SET Estado = 'Pagada'
+        end
+        S->>DB: INSERT Tesoreria (Ingreso, 1000, id_cuota)
+    end
+    DB->>PG: COMMIT
+    S-->>V: monto total pagado
+    V-->>UI: info("¡Pago registrado con éxito!")
+    UI-->>Usuario: Confirmación
+
